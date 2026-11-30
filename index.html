@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffe600">
+<meta name="description" content="Comunicador CAA: frases habladas en voz alta para comunicarse.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Comunicador">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Mi comunicador CAA</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{--ink:#111;--bg:#fff;--y:#ffe600;--p:#ff3ea5;--c:#00d4ff;--g:#2bff88;--o:#ff8a00;--v:#a66bff;--r:#ff3b3b}
+body{margin:0;min-height:100dvh;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+button,summary,input,select{font:inherit;color:inherit}
+button,summary{-webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+:focus-visible{outline:6px solid var(--ink);outline-offset:3px}
+.sr{position:absolute;left:-9999px}
+.view{display:none;flex:1;padding:12px;flex-direction:column;gap:12px}
+.view.on{display:flex}
+h1,h2,h3{margin:0;line-height:1.1;text-transform:uppercase}
+h1{font-size:clamp(2rem,8vw,4rem)}
+h2{font-size:clamp(1.5rem,5vw,2.4rem)}
+p,li{font-size:clamp(1.05rem,2.6vw,1.25rem);line-height:1.5}
+.y{background:var(--y)}.p{background:var(--p)}.c{background:var(--c)}.g{background:var(--g)}.o{background:var(--o)}.v{background:var(--v)}.r{background:var(--r)}.w{background:#fff}
+.grid{display:grid;gap:12px;flex:1;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(130px,1fr)}
+@media(min-width:680px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tile{border:5px solid var(--ink);border-radius:20px;box-shadow:6px 6px 0 var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px;text-align:center;font-weight:900;text-transform:uppercase;font-size:clamp(1rem,3vw,1.5rem);overflow-wrap:break-word;min-width:0}
+.tile .s{font-size:clamp(2.2rem,8vw,4rem);line-height:1}
+.tile:active{transform:translate(4px,4px);box-shadow:2px 2px 0 var(--ink)}
+.tile.on{outline:8px solid var(--ink);outline-offset:-2px;filter:saturate(1.3)}
+
+/* INICIO: 4 cuadrados */
+.home{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:12px;min-height:calc(100dvh - 24px)}
+.home .tile{font-size:clamp(1.2rem,5vw,2.8rem);border-width:6px;box-shadow:8px 8px 0 var(--ink)}
+.home .tile .s{font-size:clamp(3.5rem,16vw,9rem)}
+
+.board-footer{display:flex;gap:10px;align-items:stretch}
+.homebtn{border:4px solid var(--ink);border-radius:14px;background:var(--y);font-weight:900;padding:10px 16px;min-height:56px;box-shadow:4px 4px 0 var(--ink)}
+.say{flex:1;display:flex;align-items:center;gap:12px;border:5px solid var(--ink);border-radius:20px;background:#fff;padding:10px 16px;box-shadow:6px 6px 0 var(--ink)}
+.say small{font-weight:900;letter-spacing:.1em}
+#sel{font-size:clamp(1.3rem,4vw,2rem);font-weight:900;overflow-wrap:anywhere}
+.cats{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(105px,1fr))}
+.cat{border:4px solid var(--ink);border-radius:14px;padding:10px 4px;font-weight:900;font-size:.95rem;min-height:56px;background:#fff}
+.cat[aria-pressed=true]{background:var(--ink);color:#fff}
+.status{font-weight:800;text-align:center;min-height:1.5em;margin:0;padding:0 8px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.steps{counter-reset:n;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:n;padding:6px 0 6px 52px;position:relative}
+.steps li::before{content:counter(n);position:absolute;left:0;top:4px;width:38px;height:38px;border-radius:50%;background:var(--ink);color:#fff;font-weight:900;display:grid;place-items:center}
+
+/* ===== PADRES: app informativa, tonos fríos ===== */
+body.pm{background:#eef4fb;color:#13304f}
+body.pm :focus-visible{outline-color:#1d5fa8}
+#v-padres{padding:0;gap:0;align-items:stretch}
+.ph-head{background:#12395f;color:#fff;padding:14px 18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.ph-head h1{font-size:clamp(1.2rem,4vw,1.6rem);text-transform:none;font-weight:700}
+.ph-head small{display:block;color:#a9c8e8;font-size:.85rem;margin-top:2px}
+.back{background:#fff;color:#12395f;border:0;border-radius:10px;padding:10px 16px;font-weight:700;min-height:44px}
+.tabs{display:flex;gap:4px;overflow-x:auto;background:#fff;border-bottom:1px solid #cddcee;padding:0 10px;position:sticky;top:0;z-index:2}
+.tab{border:0;background:none;padding:14px;font-weight:600;color:#4b6785;border-bottom:3px solid transparent;white-space:nowrap;min-height:48px}
+.tab[aria-selected=true]{color:#1d5fa8;border-bottom-color:#1d5fa8}
+.pbody{padding:18px;max-width:900px;width:100%;margin:0 auto;flex:1}
+.pp{display:none}.pp.on{display:block}
+.pp h2{text-transform:none;font-size:1.5rem;color:#12395f;margin-bottom:6px}
+.pp p,.pp li{font-size:1rem;color:#2c4766;line-height:1.6}
+.lead{color:#4b6785;margin:0 0 16px}
+.card{background:#fff;border:1px solid #cddcee;border-radius:14px;padding:18px;margin-bottom:14px;box-shadow:0 1px 3px rgb(18 57 95/8%)}
+.card h3{text-transform:none;font-size:1.1rem;color:#12395f;margin-bottom:8px}
+.cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.cards .card{margin:0}
+.badge{display:inline-block;background:#e2eefb;color:#1d5fa8;border-radius:999px;padding:3px 10px;font-size:.8rem;font-weight:700;margin-bottom:8px}
+.pp .steps li::before{background:#1d5fa8}
+.note{background:#e8f1fb;border-left:4px solid #1d5fa8;padding:12px 14px;border-radius:8px;color:#2c4766;font-size:.95rem}
+.pbtn{border:1px solid #1d5fa8;background:#fff;color:#1d5fa8;border-radius:10px;padding:10px 16px;font-weight:600;min-height:44px}
+.pbtn.main,.pbtn[aria-pressed=true]{background:#1d5fa8;color:#fff}
+.pbtn.danger{border-color:#a12b3a;color:#a12b3a}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.chip{display:inline-flex;align-items:center;border:1px solid #b7cde6;background:#f4f8fd;border-radius:999px;color:#13304f;overflow:hidden}
+.chip button{border:0;background:none;padding:8px 12px;min-height:40px}
+.chip.custom{background:#dcebfb;border-color:#7fb0e3}
+.chip .del{border-left:1px solid #7fb0e3;color:#a12b3a;font-weight:700}
+.addf{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.addf input,.addf select{border:1px solid #9bb7d6;border-radius:10px;padding:10px 12px;background:#fff;min-height:44px}
+.addf .txt{flex:1;min-width:180px}
+.addf .emo{width:84px;text-align:center}
+.cnt{font-size:.85rem;color:#4b6785}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid #13304f;margin-right:6px;vertical-align:middle}
+.chead{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
+.newsec{border:2px dashed #7fb0e3;background:#f4f8fd}
+.pp details{border:1px solid #cddcee;border-radius:12px;margin-bottom:8px;background:#fff}
+.pp summary{list-style:none;font-size:1rem;font-weight:600;min-height:52px;padding:14px 16px;color:#12395f}
+.pp summary::before{content:"▸ ";color:#1d5fa8}
+.pp details[open] summary::before{content:"▾ "}
+.pp details[open] summary{background:#e8f1fb;border-bottom:1px solid #cddcee}
+.pp details>div{padding:8px 16px 14px}
+.faqt{color:#1d5fa8;font-size:1.05rem;margin:18px 0 8px;text-transform:none}
+.devs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.dev{display:none}.dev.on{display:block}
+.check{display:flex;gap:10px;align-items:flex-start;padding:8px 0;color:#2c4766}
+.check input{width:22px;height:22px;margin-top:3px;accent-color:#1d5fa8}
+.pfoot{background:#12395f;color:#cfe0f3;padding:20px 18px;margin-top:20px}
+.pfoot .in{max-width:900px;margin:0 auto;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.pfoot h4{margin:0 0 6px;color:#fff;font-size:1rem}
+.pfoot p{margin:0;font-size:.88rem;color:#cfe0f3;line-height:1.5}
+.pfoot button{background:none;border:0;color:#9cc6f3;text-decoration:underline;padding:4px 0;font-size:.9rem;display:block;min-height:32px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.tile:active{transform:none}}
+@media(forced-colors:active){.tile{border-color:ButtonText}}
+</style>
+</head>
+<body data-v="inicio">
+
+<!-- INICIO: 4 cuadrados -->
+<main id="v-inicio" class="view on" aria-labelledby="t-inicio">
+  <h1 id="t-inicio" class="sr">Mi comunicador</h1>
+  <div class="home">
+    <button class="tile p" data-go="padres"><span class="s" aria-hidden="true">👨‍👩‍👧</span>Padres</button>
+    <button class="tile g" data-go="tablero"><span class="s" aria-hidden="true">🗣️</span>Hablar</button>
+    <button class="tile o" data-say="Hola, la voz funciona"><span class="s" aria-hidden="true">🔊</span>Probar</button>
+    <button class="tile c" data-go="padres" data-tab="tutorial"><span class="s" aria-hidden="true">📖</span>Cómo se usa</button>
+  </div>
+</main>
+
+<!-- TABLERO -->
+<main id="v-tablero" class="view" aria-labelledby="t-tablero">
+  <h1 id="t-tablero" class="sr">Tablero</h1>
+  <div class="cats" id="cats" role="group" aria-label="Secciones"></div>
+  <div class="grid" id="phrases" aria-label="Frases"></div>
+  <p class="status" id="st" role="status"></p>
+  <footer class="board-footer">
+    <button class="homebtn" data-go="inicio">🏠 Inicio</button>
+    <div class="say"><div><small>VOY A DECIR</small><div id="sel">Elegí un botón</div></div></div>
+  </footer>
+</main>
+
+<!-- PADRES -->
+<main id="v-padres" class="view" aria-labelledby="t-pad">
+  <header class="ph-head">
+    <div><h1 id="t-pad">Espacio para familias</h1><small>Información, ajustes y personalización</small></div>
+    <button class="back" data-go="inicio">← Volver al comunicador</button>
+  </header>
+  <div class="tabs" role="tablist" aria-label="Secciones para padres">
+    <button class="tab" role="tab" data-tab="resumen" aria-selected="true">Resumen</button>
+    <button class="tab" role="tab" data-tab="tutorial" aria-selected="false">Cómo se usa</button>
+    <button class="tab" role="tab" data-tab="acceso" aria-selected="false">Acceso directo</button>
+    <button class="tab" role="tab" data-tab="botones" aria-selected="false">Todos los botones</button>
+    <button class="tab" role="tab" data-tab="ajustes" aria-selected="false">Ajustes</button>
+    <button class="tab" role="tab" data-tab="faq" aria-selected="false">Preguntas frecuentes</button>
+  </div>
+
+  <div class="pbody">
+    <section class="pp on" id="p-resumen" role="tabpanel">
+      <h2>Resumen</h2>
+      <p class="lead">Esta aplicación ayuda a comunicarse con frases habladas en voz alta. Desde acá podés configurarla y adaptarla.</p>
+      <div class="cards">
+        <div class="card"><span class="badge">1</span><h3>Aprendé a usarla</h3><p>Guía para celular y tablet, paso a paso.</p><button class="pbtn" data-tab-go="tutorial">Ver guía</button></div>
+        <div class="card"><span class="badge">2</span><h3>Instalá el acceso directo</h3><p>Dejá el ícono en la pantalla de inicio para abrirla con un toque.</p><button class="pbtn" data-tab-go="acceso">Ver cómo</button></div>
+        <div class="card"><span class="badge">3</span><h3>Armá tus secciones</h3><p>Creá secciones nuevas y añadí mensajes propios.</p><button class="pbtn" data-tab-go="botones">Abrir</button></div>
+        <div class="card"><span class="badge">4</span><h3>Ajustá la voz</h3><p>Velocidad y protección contra toques accidentales.</p><button class="pbtn" data-tab-go="ajustes">Ajustar</button></div>
+      </div>
+      <p class="note" style="margin-top:14px"><b>Aviso:</b> esta app es un apoyo a la comunicación. No reemplaza la evaluación de profesionales ni la atención de emergencias. Ante una urgencia médica, llamá a los servicios de emergencia.</p>
+    </section>
+
+    <!-- TUTORIAL DE USO (movido acá) -->
+    <section class="pp" id="p-tutorial" role="tabpanel">
+      <h2>Cómo se usa</h2>
+      <p class="lead">Guía para usar el comunicador desde un celular o una tablet.</p>
+      <details open><summary>📱 En el celular</summary><div>
+        <ol class="steps">
+          <li>Subí el volumen y sacá el modo silencio.</li>
+          <li>En el inicio, tocá <b>Probar</b> para confirmar que la voz se escucha.</li>
+          <li>Tocá <b>Hablar</b>.</li>
+          <li>Elegí una sección de arriba (por ejemplo, Necesidades).</li>
+          <li>Tocá el mensaje que quieras decir: se escucha en voz alta.</li>
+          <li>Para volver al inicio, tocá <b>🏠 Inicio</b>.</li>
+          <li>Girá el celular en horizontal si querés botones más anchos.</li>
+        </ol></details>
+      <details><summary>📋 En la tablet</summary><div>
+        <ol class="steps">
+          <li>Apoyala en un soporte, a la altura de los ojos.</li>
+          <li>Activá la rotación automática y subí el volumen.</li>
+          <li>Tocá <b>Probar</b> para comprobar la voz.</li>
+          <li>Usá las secciones de arriba para cambiar de tema.</li>
+          <li>Si hay movimientos involuntarios, activá la <b>protección de toques</b> en Ajustes.</li>
+          <li>Podés tocar con un dedo, un nudillo o un lápiz táctil.</li>
+        </ol></div></details>
+      <details><summary>🔊 Si no se escucha</summary><div>
+        <ul><li>Revisá volumen y modo silencio.</li><li>Probá con Chrome (Android) o Safari (iPhone/iPad).</li><li>Verificá que el dispositivo tenga una voz en español instalada.</li></ul></div></details>
+      <p style="margin-top:14px"><button class="pbtn main" data-say="¡Muy bien, lo logré!">🎉 Probar la voz</button></p>
+    </section>
+
+    <!-- ACCESO DIRECTO -->
+    <section class="pp" id="p-acceso" role="tabpanel">
+      <h2>Crear un acceso directo</h2>
+      <p class="lead">Con el acceso directo, la app se abre con un toque desde la pantalla de inicio, como cualquier otra aplicación.</p>
+
+      <div class="card">
+        <span class="badge">Paso previo</span>
+        <h3>Publicar la página en internet</h3>
+        <p>El acceso directo solo funciona si la página tiene una dirección web (que empiece con <b>https://</b>). Un archivo guardado en la computadora no se puede instalar en otro dispositivo.</p>
+        <ol class="steps">
+          <li>Subí la carpeta completa del comunicador (index.html, manifest, sw.js e íconos) a un repositorio de <b>GitHub</b>.</li>
+          <li>Activá <b>GitHub Pages</b> en el repositorio (gratis).</li>
+          <li>GitHub te da una dirección. Abrila en el celular o la tablet, o escaneá el código QR.</li>
+        </ol>
+        <p class="cnt">Una vez instalada, la app funciona sin internet.</p>
+      </div>
+
+      <div class="card">
+        <span class="badge">Paso 1</span>
+        <h3>Elegí el dispositivo</h3>
+        <div class="devs" role="group" aria-label="Dispositivo">
+          <button class="pbtn" data-dev="android" aria-pressed="true">🤖 Android</button>
+          <button class="pbtn" data-dev="iphone" aria-pressed="false">📱 iPhone</button>
+          <button class="pbtn" data-dev="ipad" aria-pressed="false">📋 iPad</button>
+          <button class="pbtn" data-dev="pc" aria-pressed="false">💻 Computadora</button>
+        </div>
+        <div class="dev on" id="d-android">
+          <ol class="steps">
+            <li>Abrí la dirección en <b>Chrome</b>.</li>
+            <li>Tocá los <b>tres puntos ⋮</b> arriba a la derecha.</li>
+            <li>Elegí <b>Instalar aplicación</b> o <b>Agregar a la pantalla principal</b>.</li>
+            <li>Confirmá con <b>Instalar</b> o <b>Agregar</b>.</li>
+            <li>Buscá el ícono en la pantalla de inicio. Si querés moverlo, mantenelo presionado y arrastralo.</li>
+          </ol>
+          <p class="note">En <b>Samsung Internet</b>: menú ☰ → <b>Agregar página a</b> → <b>Pantalla de inicio</b>.</p>
+        </div>
+        <div class="dev" id="d-iphone">
+          <ol class="steps">
+            <li>Abrí la dirección en <b>Safari</b>.</li>
+            <li>Tocá el botón <b>Compartir</b> (cuadrado con una flecha hacia arriba), abajo en el centro.</li>
+            <li>Deslizá el menú hacia arriba y elegí <b>Agregar a pantalla de inicio</b>.</li>
+            <li>Escribí un nombre corto, por ejemplo <b>Comunicador</b>.</li>
+            <li>Tocá <b>Agregar</b>, arriba a la derecha.</li>
+          </ol>
+          <p class="note">Si no ves la opción, comprobá que estás en Safari y no dentro de otra aplicación.</p>
+        </div>
+        <div class="dev" id="d-ipad">
+          <ol class="steps">
+            <li>Abrí la dirección en <b>Safari</b>.</li>
+            <li>Tocá el botón <b>Compartir</b>, arriba a la derecha, junto a la barra de direcciones.</li>
+            <li>Elegí <b>Agregar a pantalla de inicio</b>.</li>
+            <li>Poné el nombre y tocá <b>Agregar</b>.</li>
+          </ol>
+        </div>
+        <div class="dev" id="d-pc">
+          <ol class="steps">
+            <li>Abrí la dirección en <b>Chrome</b> o <b>Edge</b>.</li>
+            <li>Si aparece un ícono de instalar en la barra de direcciones, hacé clic ahí.</li>
+            <li>Si no, abrí el menú ⋮ → <b>Transmitir, guardar y compartir</b> → <b>Instalar página como aplicación</b> (en Edge: Aplicaciones → Instalar este sitio).</li>
+            <li>Confirmá. Se crea un acceso directo en el escritorio o el menú de inicio.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="card">
+        <span class="badge">Paso 2</span>
+        <h3>Lista de verificación</h3>
+        <label class="check"><input type="checkbox"> La página está publicada con https://</label>
+        <label class="check"><input type="checkbox"> El ícono aparece en la pantalla de inicio</label>
+        <label class="check"><input type="checkbox"> Al tocarlo, la app abre en el inicio</label>
+        <label class="check"><input type="checkbox"> Probé la voz con el botón Probar y se escucha bien</label>
+        <label class="check"><input type="checkbox"> Los mensajes propios siguen ahí al abrirla desde el ícono</label>
+      </div>
+
+      <div class="card">
+        <span class="badge">Paso 3</span>
+        <h3>Evitá salir de la app por accidente</h3>
+        <ul>
+          <li><b>iPhone y iPad:</b> Ajustes → Accesibilidad → <b>Acceso guiado</b>. Se inicia con triple clic del botón lateral.</li>
+          <li><b>Android:</b> Ajustes → Seguridad → <b>Fijar pantalla</b> (el nombre cambia según la marca).</li>
+        </ul>
+      </div>
+
+      <h3 class="faqt">Problemas frecuentes</h3>
+      <details><summary>No aparece la opción de instalar o agregar</summary><div><p>Revisá que uses Chrome (Android) o Safari (iPhone/iPad), y que la dirección empiece con https://. Si abriste el archivo desde la computadora, primero hay que publicarlo.</p></div></details>
+      <details><summary>El ícono abre con la barra del navegador</summary><div><p>Borrá el ícono y volvé a instalarlo desde Chrome (Android) o Safari (iPhone/iPad) usando la dirección https://. Instalada así, abre a pantalla completa como una app. En Android, elegí <b>Instalar aplicación</b> en vez de <b>Crear acceso directo</b> si aparecen las dos.</p></div></details>
+      <details><summary>¿Funciona sin internet?</summary><div><p>Sí. Abrila una vez con conexión y queda guardada en el dispositivo. La voz usa las voces instaladas en el celular o la tablet, así que también funciona sin conexión.</p></div></details>
+      <details><summary>Se perdieron los mensajes que agregué</summary><div><p>Se guardan por dispositivo, navegador y dirección. Si abrís la página desde otra dirección u otro navegador, empieza vacía. Instalá siempre desde la misma dirección que usaste para configurarla.</p></div></details>
+      <details><summary>Después de instalar no se escucha la voz</summary><div><p>Subí el volumen, sacá el modo silencio y verificá que haya una voz en español instalada en los ajustes de accesibilidad del dispositivo.</p></div></details>
+    </section>
+
+    <!-- TODOS LOS BOTONES -->
+    <section class="pp" id="p-botones" role="tabpanel">
+      <h2>Todos los botones</h2>
+      <p class="lead">Tocá una frase para escucharla. Podés crear secciones nuevas y añadir mensajes en cada una; aparecerán en el tablero. Lo que agregues se puede borrar con la ✕.</p>
+      <div class="card newsec">
+        <h3>➕ Crear una sección nueva</h3>
+        <form class="addf" id="newcat">
+          <input class="emo" id="nc-e" type="text" maxlength="8" placeholder="⭐" aria-label="Emoji de la sección">
+          <input class="txt" id="nc-n" type="text" maxlength="20" placeholder="Nombre (ej.: Escuela)" aria-label="Nombre de la sección" required>
+          <select id="nc-c" aria-label="Color"></select>
+          <button class="pbtn main" type="submit">Crear sección</button>
+        </form>
+        <p class="cnt" id="nc-cnt"></p>
+      </div>
+      <div id="allbtns"></div>
+    </section>
+
+    <section class="pp" id="p-ajustes" role="tabpanel">
+      <h2>Ajustes</h2>
+      <div class="card"><h3>Velocidad de voz</h3>
+        <div class="row" id="rate">
+          <button class="pbtn" data-r="0.7" aria-pressed="false">🐢 Lenta</button>
+          <button class="pbtn" data-r="0.88" aria-pressed="true">🙂 Normal</button>
+          <button class="pbtn" data-r="1.1" aria-pressed="false">🐇 Rápida</button>
+        </div></div>
+      <div class="card"><h3>Protección de toques accidentales</h3>
+        <p>Si se activa, ignora los toques repetidos en menos de 1 segundo. Útil con temblores o movimientos involuntarios.</p>
+        <button class="pbtn" id="guard" aria-pressed="false">Desactivada</button></div>
+      <div class="card"><h3>Mensajes y secciones propias</h3>
+        <p>Si querés volver al tablero original, podés borrar todo lo que agregaste.</p>
+        <button class="pbtn danger" id="resetc">Borrar mis mensajes y secciones</button></div>
+    </section>
+
+    <section class="pp" id="p-faq" role="tabpanel">
+      <h2>Preguntas frecuentes</h2>
+      <h3 class="faqt">Discapacidad cognitiva</h3>
+      <details><summary>¿Cómo empiezo?</summary><div><ul><li>Empezá con pocas frases: Sí, No, Más, Terminé.</li><li>Tocá junto a la persona y nombrá lo que pasa: «Tocaste agua, ¡y aparece agua!».</li><li>Repetí en situaciones reales (la merienda, el juego), no solo como práctica.</li><li>Celebrá cualquier intento, aunque toque sin querer.</li></ul></div></details>
+      <details><summary>¿Y si toca todo sin entender?</summary><div><p>Es normal al principio: está explorando causa y efecto. Dejá que pruebe, acompañá con calma y volvé a las frases básicas.</p></div></details>
+      <details><summary>¿Cuánto tiempo por día?</summary><div><p>Sesiones cortas (5 a 10 minutos) varias veces al día suelen funcionar mejor que una larga. Dejalo siempre disponible.</p></div></details>
+      <details><summary>¿Cómo agrego más palabras o secciones?</summary><div><p>En <b>Todos los botones</b>, de a pocas y según lo que la persona ya usa. Una fonoaudióloga o terapeuta ocupacional puede ayudarte a elegir el vocabulario.</p></div></details>
+      <h3 class="faqt">Discapacidad física</h3>
+      <details><summary>¿Cómo coloco el dispositivo?</summary><div><ul><li>Usá soporte o brazo articulado, a la altura de los ojos y al alcance de la mano.</li><li>Fijalo para que no se mueva al tocar.</li><li>Evitá reflejos de luz sobre la pantalla.</li></ul></div></details>
+      <details><summary>Tiene temblor o toques involuntarios</summary><div><p>Activá la <b>protección de toques</b> en Ajustes. También ayuda un protector de pantalla con guía y apoyar la muñeca antes de tocar.</p></div></details>
+      <details><summary>No puede tocar con los dedos</summary><div><p>Probá lápiz táctil, nudillo, mentón o puntero de cabeza. Consultá con terapia ocupacional por pulsadores o acceso por barrido, que esta versión todavía no incluye.</p></div></details>
+      <details><summary>Se cansa rápido</summary><div><p>Poné primero las frases más importantes y hacé pausas. La sección <b>Urgente</b> debe estar siempre a mano.</p></div></details>
+    </section>
+  </div>
+
+  <footer class="pfoot">
+    <div class="in">
+      <div><h4>Espacio para familias</h4><p>Información y ajustes para acompañar la comunicación en casa.</p></div>
+      <div><h4>Accesos rápidos</h4>
+        <button data-tab-go="tutorial">Cómo se usa</button>
+        <button data-tab-go="acceso">Crear acceso directo</button>
+        <button data-tab-go="botones">Secciones y botones</button>
+        <button data-tab-go="faq">Preguntas frecuentes</button></div>
+      <div><h4>Importante</h4><p>Apoyo a la comunicación: no reemplaza a profesionales ni a los servicios de emergencia. Los datos se guardan solo en este dispositivo.</p></div>
+    </div>
+  </footer>
+</main>
+
+<script>
+const CATS=[
+ {n:"Básico",e:"✅",c:"g",p:[["✓","Sí"],["✕","No"],["➕","Más"],["🏁","Terminé"],["▶️","Quiero seguir"],["✋","Espera"],["❓","No entiendo"],["💛","Gracias"]]},
+ {n:"Necesidades",e:"🍎",c:"o",p:[["🍎","Tengo hambre"],["💧","Quiero agua"],["🚽","Quiero ir al baño"],["😴","Tengo sueño"],["🥶","Tengo frío"],["🥵","Tengo calor"],["🛋️","Quiero descansar"],["🙋","Necesito ayuda"]]},
+ {n:"Me siento",e:"😊",c:"y",p:[["😄","Estoy feliz"],["😢","Estoy triste"],["😠","Estoy enojado"],["😨","Tengo miedo"],["🥱","Estoy cansado"],["😬","Estoy nervioso"],["🙂","Me siento bien"],["🤒","Me siento mal"]]},
+ {n:"Cuerpo",e:"🩹",c:"p",p:[["🤕","Me duele la cabeza"],["🤢","Me duele la panza"],["😷","Me duele la garganta"],["👆","Me duele acá"],["😵","Estoy mareado"],["🤮","Tengo náuseas"],["😣","Me duele mucho"],["🔄","Cambiame de posición"]]},
+ {n:"Quiero hacer",e:"🎮",c:"c",p:[["🧩","Quiero jugar"],["🎵","Quiero música"],["📺","Quiero ver tele"],["🌳","Quiero salir"],["🤗","Quiero un abrazo"],["🤫","Quiero estar solo"],["👪","Quiero hablar con mamá o papá"],["👕","Quiero cambiarme"]]},
+ {n:"Urgente",e:"🚨",c:"r",p:[["🚨","¡Necesito ayuda ahora!"],["😖","Me siento muy mal"],["📣","Llamen a un adulto"],["💊","Necesito mi medicación"],["🤕","Me caí"],["⚡","Tengo un dolor fuerte"],["🌬️","Me cuesta respirar"],["🏠","Quiero ir a casa"]]}
+];
+const COLORS={g:["Verde","#2bff88"],o:["Naranja","#ff8a00"],y:["Amarillo","#ffe600"],p:["Rosa","#ff3ea5"],c:["Celeste","#00d4ff"],v:["Violeta","#a66bff"],r:["Rojo","#ff3b3b"]};
+const MAX_CUSTOM=12,MAX_SECS=8;
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const ok="speechSynthesis" in window&&"SpeechSynthesisUtterance" in window;
+const st=$("#st");
+let rate=.88,guard=false,last=0,voice=null,cat=0,custom={},userCats=[];
+
+function load(){try{
+  custom=JSON.parse(localStorage.getItem("caa_custom2")||"{}")||{};
+  userCats=JSON.parse(localStorage.getItem("caa_cats")||"[]")||[];
+  const s=JSON.parse(localStorage.getItem("caa_set")||"{}");
+  if(s.rate)rate=s.rate;guard=!!s.guard;
+}catch(e){custom={};userCats=[]}}
+function save(){try{
+  localStorage.setItem("caa_custom2",JSON.stringify(custom));
+  localStorage.setItem("caa_cats",JSON.stringify(userCats));
+  localStorage.setItem("caa_set",JSON.stringify({rate,guard}));
+}catch(e){}}
+load();
+
+const allCats=()=>CATS.map((c,i)=>({n:c.n,e:c.e,c:c.c,p:c.p,key:"b"+i,user:false}))
+  .concat(userCats.map(u=>({n:u.n,e:u.e,c:u.c,p:[],key:"u"+u.id,id:u.id,user:true})));
+const extra=k=>custom[k]||(custom[k]=[]);
+
+function el(tag,attrs,kids){
+  const n=document.createElement(tag);
+  for(const k in(attrs||{})){
+    if(k==="text")n.textContent=attrs[k];
+    else if(k==="class")n.className=attrs[k];
+    else if(k==="data")for(const d in attrs.data)n.dataset[d]=attrs.data[d];
+    else n.setAttribute(k,attrs[k]);
+  }
+  (kids||[]).forEach(c=>n.append(c));
+  return n;
+}
+
+/* Voz */
+function loadVoice(){const v=speechSynthesis.getVoices();voice=v.find(x=>x.lang==="es-AR")||v.find(x=>x.lang.toLowerCase().startsWith("es"))||null}
+if(ok){loadVoice();speechSynthesis.addEventListener("voiceschanged",loadVoice)}else{st.textContent="Este navegador no reproduce voz. Probá con otro actualizado."}
+function setActive(b){$$(".tile.on").forEach(x=>x.classList.remove("on"));if(b)b.classList.add("on")}
+function say(text,btn){
+  if(!text)return;
+  const now=Date.now();
+  if(guard&&now-last<1000)return;
+  last=now;
+  $("#sel").textContent=text;
+  if(!ok){st.textContent="Este navegador no reproduce voz. Probá con otro actualizado.";return}
+  speechSynthesis.cancel();setActive(btn);
+  setTimeout(()=>{
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang="es-AR";u.rate=rate;if(voice)u.voice=voice;
+    u.onstart=()=>st.textContent="Reproduciendo: "+text;
+    u.onend=()=>{st.textContent="";setActive(null)};
+    u.onerror=e=>{if(e.error==="interrupted"||e.error==="canceled")return;st.textContent="No se pudo reproducir la voz. Revisá volumen y voces del dispositivo.";setActive(null)};
+    speechSynthesis.speak(u);
+  },60);
+}
+function stop(){if(!ok)return;speechSynthesis.cancel();setActive(null);st.textContent=""}
+
+/* Tablero */
+function tile(cls,emoji,text,extra){
+  const b=el("button",{class:"tile "+cls,type:"button"},[el("span",{class:"s","aria-hidden":"true",text:emoji}),document.createTextNode(text)]);
+  if(extra)Object.assign(b.dataset,extra);
+  return b;
+}
+function drawCats(){
+  const A=allCats();if(cat>=A.length)cat=0;
+  const cw=$("#cats");cw.replaceChildren();
+  A.forEach((c,i)=>{
+    const b=el("button",{class:"cat",type:"button","aria-pressed":String(i===cat),data:{i}});
+    b.append(c.e,document.createElement("br"),c.n);cw.append(b);
+  });
+  const c=A[cat],pw=$("#phrases");pw.replaceChildren();
+  c.p.concat(extra(c.key)).forEach(p=>pw.append(tile(c.c,p[0],p[1],{say:p[1]})));
+}
+
+/* Padres: todos los botones */
+function drawAll(){
+  const w=$("#allbtns");w.replaceChildren();
+  allCats().forEach(c=>{
+    const list=extra(c.key);
+    const chips=el("div",{class:"chips"});
+    c.p.forEach(p=>chips.append(el("span",{class:"chip"},[el("button",{type:"button",text:p[0]+" "+p[1],data:{say:p[1]}})])));
+    list.forEach((p,j)=>chips.append(el("span",{class:"chip custom"},[
+      el("button",{type:"button",text:p[0]+" "+p[1],data:{say:p[1]}}),
+      el("button",{type:"button",class:"del",text:"✕","aria-label":"Borrar "+p[1],data:{del:c.key+"|"+j}})
+    ])));
+    const form=el("form",{class:"addf",data:{form:c.key}},[
+      el("input",{class:"emo",type:"text",maxlength:"8",placeholder:"😀","aria-label":"Emoji (opcional)"}),
+      el("input",{class:"txt",type:"text",maxlength:"40",placeholder:"Nuevo mensaje para "+c.n,"aria-label":"Nuevo mensaje en "+c.n,required:""}),
+      el("button",{class:"pbtn main",type:"submit",text:"➕ Añadir mensaje"})
+    ]);
+    const left=MAX_CUSTOM-list.length;
+    const head=el("div",{class:"chead"},[el("h3",{text:c.e+" "+c.n+" ("+(c.p.length+list.length)+" botones)"})]);
+    head.firstChild.prepend(el("span",{class:"dot",style:"background:"+COLORS[c.c][1]}));
+    if(c.user)head.append(el("button",{type:"button",class:"pbtn danger",text:"Eliminar sección",data:{delcat:c.id}}));
+    w.append(el("div",{class:"card"},[
+      head,chips,form,
+      el("p",{class:"cnt",text:left>0?"Podés añadir "+left+" más.":"Llegaste al máximo de mensajes propios en esta sección."})
+    ]));
+  });
+  const n=userCats.length;
+  $("#nc-cnt").textContent=n>=MAX_SECS?"Llegaste al máximo de secciones propias ("+MAX_SECS+").":"Podés crear "+(MAX_SECS-n)+" secciones más.";
+}
+$("#nc-c").append(...Object.entries(COLORS).map(([k,v])=>el("option",{value:k,text:v[0]})));
+
+document.addEventListener("submit",e=>{
+  const f=e.target;
+  if(f.id==="newcat"){
+    e.preventDefault();
+    const n=$("#nc-n").value.trim();if(!n||userCats.length>=MAX_SECS)return;
+    userCats.push({id:Date.now(),n,e:$("#nc-e").value.trim()||"⭐",c:$("#nc-c").value});
+    f.reset();save();drawAll();drawCats();return;
+  }
+  if(f.dataset&&f.dataset.form){
+    e.preventDefault();
+    const k=f.dataset.form,t=f.querySelector(".txt").value.trim(),em=f.querySelector(".emo").value.trim()||"💬";
+    const list=extra(k);
+    if(!t||list.length>=MAX_CUSTOM)return;
+    list.push([em,t]);save();drawAll();drawCats();
+  }
+});
+
+/* Navegación */
+function go(v,c){
+  $$(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
+  document.body.classList.toggle("pm",v==="padres");
+  document.body.dataset.v=v;
+  $("meta[name=theme-color]").content=v==="padres"?"#12395f":"#ffe600";
+  if(c!==undefined){cat=+c;drawCats()}
+  window.scrollTo(0,0);
+  const h=$("#v-"+v+" h1");if(h){h.setAttribute("tabindex","-1");h.focus({preventScroll:true})}
+}
+function tab(n){
+  $$(".tab").forEach(t=>t.setAttribute("aria-selected",String(t.dataset.tab===n)));
+  $$(".pp").forEach(p=>p.classList.toggle("on",p.id==="p-"+n));
+  window.scrollTo(0,0);
+}
+function drawSettings(){
+  $$("#rate .pbtn").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.r===rate)));
+  const g=$("#guard");g.setAttribute("aria-pressed",String(guard));g.textContent=guard?"Activada":"Desactivada";
+}
+
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button");if(!t)return;
+  if(t.dataset.dev){
+    $$("[data-dev]").forEach(b=>b.setAttribute("aria-pressed",String(b===t)));
+    $$(".dev").forEach(d=>d.classList.toggle("on",d.id==="d-"+t.dataset.dev));return}
+  if(t.dataset.go){go(t.dataset.go,t.dataset.cat);if(t.dataset.tab)tab(t.dataset.tab);return}
+  if(t.dataset.tab){tab(t.dataset.tab);return}
+  if(t.dataset.tabGo){tab(t.dataset.tabGo);return}
+  if(t.dataset.delcat){
+    if(confirm("¿Eliminar esta sección y todos sus mensajes?")){
+      const id=+t.dataset.delcat;
+      userCats=userCats.filter(u=>u.id!==id);delete custom["u"+id];
+      save();drawAll();drawCats();
+    }return}
+  if(t.dataset.del){
+    const[k,j]=t.dataset.del.split("|");
+    if(confirm("¿Borrar este mensaje?")){extra(k).splice(+j,1);save();drawAll();drawCats()}
+    return}
+  if(t.dataset.say){say(t.dataset.say,t.classList.contains("tile")?t:null);return}
+  if(t.classList.contains("cat")){cat=+t.dataset.i;drawCats();return}
+  if(t.dataset.r){rate=+t.dataset.r;save();drawSettings();return}
+  if(t.id==="guard"){guard=!guard;save();drawSettings();return}
+  if(t.id==="resetc"){if(confirm("¿Borrar todos los mensajes y secciones que agregaste?")){custom={};userCats=[];cat=0;save();drawAll();drawCats()}}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")stop()});
+
+drawCats();drawAll();drawSettings();go("inicio");
+
+/* App instalable y sin conexión */
+if("serviceWorker" in navigator&&location.protocol==="https:"){
+  window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+</script>
+</body>
+</html>
